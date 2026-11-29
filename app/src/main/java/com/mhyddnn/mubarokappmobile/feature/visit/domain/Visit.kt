@@ -10,6 +10,7 @@ data class Visit(
     val status: String,
     val createdAt: String? = null,
     val updatedAt: String? = null,
+    val syncStatus: String = "SYNCED",
 )
 
 data class VisitPage(

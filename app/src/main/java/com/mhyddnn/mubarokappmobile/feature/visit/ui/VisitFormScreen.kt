@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -91,9 +92,16 @@ private fun VisitFormContent(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .androidxPadding(),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (!state.canWrite) {
+            NoticeBanner(
+                text = "Kamu tidak memiliki izin untuk menambahkan kunjungan.",
+                tone = StatusTone.Warning,
+            )
+        }
+
         state.errorMessage?.let {
             NoticeBanner(
                 text = it,
@@ -158,18 +166,17 @@ private fun VisitFormContent(
             )
         }
 
-        AppPrimaryButton(
-            text = "Simpan kunjungan",
-            onClick = onSubmit,
-            loading = state.isSaving,
-            enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (state.canWrite) {
+            AppPrimaryButton(
+                text = "Simpan kunjungan",
+                onClick = onSubmit,
+                loading = state.isSaving,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
-
-private fun Modifier.androidxPadding(): Modifier =
-    this.then(Modifier)
 
 @Preview(name = "Terang")
 @Preview(
@@ -209,6 +216,7 @@ private fun VisitFormPreview() {
                     visitDate = "2026-11-22",
                     marketAreaId = 1,
                     note = "Kunjungan rutin",
+                    canWrite = true,
                 ),
                 onEdit = {},
                 onSubmit = {},

@@ -3,6 +3,8 @@ package com.mhyddnn.mubarokappmobile.feature.visit.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mhyddnn.mubarokappmobile.core.common.Result
+import com.mhyddnn.mubarokappmobile.core.datastore.SessionManager
+import com.mhyddnn.mubarokappmobile.core.datastore.has
 import com.mhyddnn.mubarokappmobile.feature.visit.domain.Visit
 import com.mhyddnn.mubarokappmobile.feature.visit.domain.VisitRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,15 +21,27 @@ data class VisitDetailUiState(
     val visit: Visit? = null,
     val errorMessage: String? = null,
     val actionMessage: String? = null,
+    val canWrite: Boolean = false,
 )
 
 @HiltViewModel
 class VisitDetailViewModel @Inject constructor(
     private val repository: VisitRepository,
+    private val sessionManager: SessionManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VisitDetailUiState())
     val uiState: StateFlow<VisitDetailUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            sessionManager.session.collect { session ->
+                _uiState.update {
+                    it.copy(canWrite = session?.has("visit:write") == true)
+                }
+            }
+        }
+    }
 
     fun load(id: Int) {
         _uiState.update {
@@ -64,9 +78,13 @@ class VisitDetailViewModel @Inject constructor(
     }
 
     fun updateStatus(status: String) {
-        val visit = _uiState.value.visit ?: return
-        if (_uiState.value.isUpdating) return
+        val current = _uiState.value
+        val visit = current.visit ?: return
+
+        if (!current.canWrite) return
+        if (current.isUpdating) return
         if (visit.status != "DIRENCANAKAN") return
+        if (status !in listOf("SELESAI", "BATAL")) return
 
         _uiState.update {
             it.copy(
@@ -82,7 +100,11 @@ class VisitDetailViewModel @Inject constructor(
                         it.copy(
                             isUpdating = false,
                             visit = result.data,
-                            actionMessage = "Status kunjungan berhasil diperbarui.",
+                            actionMessage = if (result.data.syncStatus == "PENDING") {
+                                "Perubahan disimpan dan menunggu sinkronisasi."
+                            } else {
+                                "Status kunjungan berhasil diperbarui."
+                            },
                         )
                     }
                 }
