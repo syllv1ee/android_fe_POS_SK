@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
 import androidx.compose.foundation.background
@@ -11,11 +12,20 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Radius standar */
-val CardShape: Shape = RoundedCornerShape(12.dp)
-val FieldShape: Shape = RoundedCornerShape(8.dp)
+/**
+ * Bentuk standar komponen aplikasi.
+ * Kartu menggunakan sudut lebih lembut dan modern.
+ */
+val CardShape: Shape = RoundedCornerShape(20.dp)
 
-/** Card */
+/**
+ * Bentuk standar kolom input.
+ */
+val FieldShape: Shape = RoundedCornerShape(12.dp)
+
+/**
+ * Surface untuk kartu, tombol, dan komponen lainnya.
+ */
 fun Modifier.surface(
     color: Color,
     shape: Shape = CardShape,
@@ -23,9 +33,27 @@ fun Modifier.surface(
     borderColor: Color? = null,
     borderWidth: Dp = 1.dp,
 ): Modifier {
-    var m = this
-    if (elevation > 0.dp) m = m.shadow(elevation, shape, clip = false)
-    m = m.clip(shape).background(color, shape)
-    if (borderColor != null) m = m.border(borderWidth, borderColor, shape)
-    return m
+    var modifier = this
+
+    if (elevation > 0.dp) {
+        modifier = modifier.shadow(
+            elevation = elevation,
+            shape = shape,
+            clip = false,
+        )
+    }
+
+    modifier = modifier
+        .clip(shape)
+        .background(color, shape)
+
+    if (borderColor != null) {
+        modifier = modifier.border(
+            width = borderWidth,
+            color = borderColor,
+            shape = shape,
+        )
+    }
+
+    return modifier
 }

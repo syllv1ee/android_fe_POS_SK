@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
@@ -20,7 +22,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-/** Kerangka layar standar*/
+/** Kerangka layar standar */
 @Composable
 fun AppScaffold(
     title: String,
@@ -31,17 +33,31 @@ fun AppScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = AppTheme.colors
-    // Ikon status bar mengikuti terang/gelapnya warna top bar (primaryContainer).
-    ApplyStatusBarIcons(darkIcons = colors.primaryContainer.luminance() > 0.5f)
+
+    ApplyStatusBarIcons(
+        darkIcons = colors.primary.luminance() > 0.5f
+    )
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .surface(color = colors.primaryContainer)
+                    .surface(
+                        color = colors.primary,
+                        shape = RoundedCornerShape(
+                            bottomStart = 28.dp,
+                            bottomEnd = 28.dp
+                        )
+                    )
                     .statusBarsPadding()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .padding(
+                        start = 8.dp,
+                        end = 8.dp,
+                        top = 8.dp,
+                        bottom = 8.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
@@ -49,24 +65,30 @@ fun AppScaffold(
                         AppIcon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Kembali",
-                            tint = colors.onPrimaryContainer,
+                            tint = colors.onPrimary,
                         )
                     }
                 } else {
                     Spacer(Modifier.width(12.dp))
                 }
+
                 AppText(
                     text = title,
                     style = AppTheme.typography.titleLarge,
-                    color = colors.onPrimaryContainer,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    color = colors.onPrimary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp),
                 )
+
                 actions()
             }
+
             Box(modifier = Modifier.weight(1f)) {
                 content(PaddingValues(0.dp))
             }
         }
+
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)

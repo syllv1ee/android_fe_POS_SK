@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.feature.dashboard.ui
 
 import androidx.compose.foundation.background
@@ -29,10 +30,9 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.StatusTone
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
 /**
- * Beranda
- *
- * Banner: needsRelogin (merah, tombol Login → [onRelogin]) didahulukan; selain itu jumlah data
- * belum terkirim (kuning). Navigasi diserahkan ke pemanggil lewat [onMenuClick] (objek rute).
+ * Beranda aplikasi Sales Kanvas.
+ * Menampilkan identitas pengguna, informasi sinkronisasi,
+ * dan menu sesuai permission pengguna.
  */
 @Composable
 fun DashboardScreen(
@@ -46,6 +46,7 @@ fun DashboardScreen(
     val menus by viewModel.menus.collectAsStateWithLifecycle()
     val needsRelogin by viewModel.needsRelogin.collectAsStateWithLifecycle()
     val unsyncedCount by viewModel.unsyncedCount.collectAsStateWithLifecycle()
+
     val colors = AppTheme.colors
     val typography = AppTheme.typography
 
@@ -58,20 +59,26 @@ fun DashboardScreen(
         BrandHeader(
             actions = {
                 AppIconButton(onClick = onOpenProfile) {
-                    AppIcon(Icons.Default.AccountCircle, contentDescription = "Profil", tint = colors.onPrimary)
+                    AppIcon(
+                        Icons.Default.AccountCircle,
+                        contentDescription = "Profil",
+                        tint = colors.onPrimary,
+                    )
                 }
             },
         ) {
             AppText(
-                text = "Beranda",
+                text = "BERANDA",
                 style = typography.labelMedium,
-                color = colors.onPrimary.copy(alpha = 0.8f),
+                color = colors.onPrimary.copy(alpha = 0.75f),
             )
+
             AppText(
-                text = "Halo, ${session?.username}",
+                text = "Halo, ${session?.username ?: "Pengguna"}",
                 style = typography.headlineSmall,
                 color = colors.onPrimary,
             )
+
             session?.roleName?.let {
                 AppText(
                     text = it,
@@ -84,34 +91,55 @@ fun DashboardScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (needsRelogin) {
                 NoticeBanner(
-                    text = "Sesi berakhir. Aplikasi tetap bisa dipakai, tapi data baru dikirim " +
-                        "ke server setelah login ulang.",
+                    text = "Sesi berakhir. Aplikasi tetap bisa dipakai, tetapi data baru akan dikirim ke server setelah login ulang.",
                     tone = StatusTone.Danger,
                     actionText = "Login",
                     onAction = onRelogin,
                 )
             } else if (unsyncedCount > 0) {
                 NoticeBanner(
-                    text = "$unsyncedCount data belum terkirim — dikirim otomatis saat ada sinyal.",
+                    text = "$unsyncedCount data belum terkirim. Data akan dikirim otomatis saat koneksi tersedia.",
                     tone = StatusTone.Warning,
                 )
             }
 
-            MenuGrid(menus = menus, onMenuClick = onMenuClick)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppText(
+                    text = "Menu Utama",
+                    style = typography.titleSmall,
+                    color = colors.onBackground,
+                )
+
+                AppText(
+                    text = "Pilih fitur yang ingin kamu gunakan.",
+                    style = typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            MenuGrid(
+                menus = menus,
+                onMenuClick = onMenuClick,
+            )
 
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
 }
 
-/** Grid 3 kolom; baris terakhir diisi Spacer agar kartu tidak melebar. */
+/** Grid dua kolom agar setiap pintasan menu lebih lega. */
 @Composable
-private fun MenuGrid(menus: List<DashboardMenu>, onMenuClick: (Any) -> Unit) {
+private fun MenuGrid(
+    menus: List<DashboardMenu>,
+    onMenuClick: (Any) -> Unit,
+) {
     if (menus.isEmpty()) {
         AppText(
             text = "Tidak ada menu yang tersedia.",
@@ -121,9 +149,14 @@ private fun MenuGrid(menus: List<DashboardMenu>, onMenuClick: (Any) -> Unit) {
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        menus.chunked(3).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        menus.chunked(2).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 rowItems.forEach { menu ->
                     MenuShortcutCard(
                         label = menu.title,
@@ -132,7 +165,10 @@ private fun MenuGrid(menus: List<DashboardMenu>, onMenuClick: (Any) -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                 }
-                repeat(3 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+
+                if (rowItems.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
         }
     }

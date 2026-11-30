@@ -15,14 +15,13 @@ import androidx.compose.ui.unit.dp
 import com.composeunstyled.UnstyledButton
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-private val CardPadding = PaddingValues(16.dp)
+private val CardPadding = PaddingValues(
+    horizontal = 16.dp,
+    vertical = 18.dp,
+)
 
 /**
- * Kartu item daftar serbaguna (mis. baris penjualan / customer): judul + subtitle di kiri,
- * nilai (mis. nominal) + label status di kanan. Bisa diklik.
- *
- * [chips] adalah slot opsional untuk satu/beberapa [StatusChip] di bawah subtitle (mis. tipe
- * transaksi + group sale, atau status plan).
+ * Kartu item daftar serbaguna.
  */
 @Composable
 fun ListItemCard(
@@ -44,40 +43,61 @@ fun ListItemCard(
         contentPadding = CardPadding,
         modifier = modifier
             .fillMaxWidth()
-            .surface(color = colors.surface, elevation = 2.dp),
+            .surface(
+                color = colors.surface,
+                elevation = 2.dp,
+                borderColor = colors.outlineVariant.copy(alpha = 0.55f),
+                borderWidth = 0.7.dp,
+            ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             AppText(
                 text = title,
                 style = typography.titleMedium,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+
             if (subtitle != null) {
                 AppText(
                     text = subtitle,
-                    style = typography.bodySmall,
+                    style = typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+
             if (chips != null) {
                 Row(
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = chips,
                 )
             }
         }
+
         if (trailingValue != null || trailingLabel != null) {
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 if (trailingValue != null) {
-                    AppText(text = trailingValue, style = typography.titleSmall)
+                    AppText(
+                        text = trailingValue,
+                        style = typography.titleSmall,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                    )
                 }
+
                 if (trailingLabel != null) {
                     AppText(
                         text = trailingLabel,

@@ -210,7 +210,7 @@ private fun VisitFormPreview() {
         ) {
             VisitFormContent(
                 state = VisitFormUiState(
-                    isLoading = false,
+                    isLoading = false, 
                     marketAreas = areas,
                     storeName = "Toko Maju Jaya",
                     visitDate = "2026-11-22",

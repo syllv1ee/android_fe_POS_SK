@@ -26,6 +26,7 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.AppIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppIconButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppScaffold
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppSpinner
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppText
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextField
 import com.mhyddnn.mubarokappmobile.core.designsystem.EmptyView
 import com.mhyddnn.mubarokappmobile.core.designsystem.ErrorView
@@ -98,13 +99,32 @@ private fun VisitListContent(
     onRefresh: () -> Unit,
     onVisitClick: (Int) -> Unit,
 ) {
+    val colors = AppTheme.colors
+    val typography = AppTheme.typography
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppTheme.colors.background)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(colors.background)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AppText(
+                text = "Daftar Kunjungan",
+                style = typography.titleSmall,
+                color = colors.onBackground,
+            )
+
+            AppText(
+                text = "Kelola dan pantau aktivitas kunjungan toko.",
+                style = typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
+
         AppTextField(
             value = state.searchQuery,
             onValueChange = onSearch,
@@ -129,40 +149,54 @@ private fun VisitListContent(
             }
 
             else -> {
-                RefreshableBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = onRefresh,
+                Column(
                     modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(
-                            items = state.visits,
-                            key = { it.id },
-                        ) { visit ->
-                            VisitListItem(
-                                visit = visit,
-                                onClick = {
-                                    onVisitClick(visit.id)
-                                },
-                            )
-                        }
+                    AppText(
+                        text = "${state.visits.size} kunjungan ditemukan",
+                        style = typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                    )
 
-                        if (state.isRefreshing) {
-                            item(key = "refresh-loading") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    AppSpinner(
-                                        color = AppTheme.colors.primary,
-                                        strokeWidth = 2.dp,
-                                    )
+                    RefreshableBox(
+                        isRefreshing = state.isRefreshing,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                top = 2.dp,
+                                bottom = 16.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(
+                                items = state.visits,
+                                key = { it.id },
+                            ) { visit ->
+                                VisitListItem(
+                                    visit = visit,
+                                    onClick = {
+                                        onVisitClick(visit.id)
+                                    },
+                                )
+                            }
+
+                            if (state.isRefreshing) {
+                                item(key = "refresh-loading") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        AppSpinner(
+                                            color = colors.primary,
+                                            strokeWidth = 2.dp,
+                                        )
+                                    }
                                 }
                             }
                         }
