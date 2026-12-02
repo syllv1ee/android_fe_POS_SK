@@ -62,12 +62,17 @@ fun StatusChip(
     tone: StatusTone = StatusTone.Neutral,
 ) {
     val (container, content) = tone.colors()
+
     AppText(
         text = text,
         modifier = modifier
-            .surface(color = container, shape = RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        style = AppTheme.typography.labelSmall,
+            .surface(
+                color = container,
+                shape = RoundedCornerShape(50),
+            )
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        style = AppTheme.typography.labelMedium,
         color = content,
     )
+
 }

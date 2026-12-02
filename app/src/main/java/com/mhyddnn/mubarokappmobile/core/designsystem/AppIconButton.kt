@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.UnstyledButton
 
-/** IconButton */
+/** Tombol ikon standar aplikasi */
 @Composable
 fun AppIconButton(
     onClick: () -> Unit,
@@ -21,7 +22,7 @@ fun AppIconButton(
         enabled = enabled,
         shape = CircleShape,
         contentPadding = PaddingValues(8.dp),
-        modifier = modifier.size(40.dp),
+        modifier = modifier.size(44.dp),
     ) {
         content()
     }

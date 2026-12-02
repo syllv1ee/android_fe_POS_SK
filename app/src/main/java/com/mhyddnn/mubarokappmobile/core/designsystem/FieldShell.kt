@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
 /**
- * Kerangka visual field bergaya "outlined" (label di atas, kotak berbatas, pesan error di
- * bawah) | digunakan pada [AppTextField], [MoneyInputField]/[QuantityInputField], [AppDropdown], dan
- * [AppDatePickerField].
+ * Kerangka visual field untuk seluruh input aplikasi.
  */
 @Composable
 internal fun FieldShell(
@@ -29,15 +28,27 @@ internal fun FieldShell(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = AppTheme.colors
-    val borderColor = if (errorText != null) colors.error else colors.outline
 
-    Column(modifier = modifier.alpha(if (enabled) 1f else 0.5f)) {
+    val borderColor = when {
+        errorText != null -> colors.error
+        else -> colors.outlineVariant
+    }
+
+    Column(
+        modifier = modifier.alpha(if (enabled) 1f else 0.55f)
+    ) {
         AppText(
             text = label,
-            style = AppTheme.typography.labelSmall,
-            color = if (errorText != null) colors.error else colors.onSurfaceVariant,
+            style = AppTheme.typography.labelMedium,
+            color = if (errorText != null) {
+                colors.error
+            } else {
+                colors.onSurface
+            },
         )
-        Spacer(Modifier.height(4.dp))
+
+        Spacer(Modifier.height(6.dp))
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -45,18 +56,31 @@ internal fun FieldShell(
                     color = colors.surface,
                     shape = FieldShape,
                     borderColor = borderColor,
+                    borderWidth = 1.dp,
                 )
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = 14.dp,
+                    vertical = 14.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                content()
-            }
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+
             trailingIcon?.invoke()
         }
+
         if (errorText != null) {
-            Spacer(Modifier.height(4.dp))
-            AppText(text = errorText, style = AppTheme.typography.bodySmall, color = colors.error)
+            Spacer(Modifier.height(5.dp))
+
+            AppText(
+                text = errorText,
+                style = AppTheme.typography.bodySmall,
+                color = colors.error,
+            )
         }
     }
 }

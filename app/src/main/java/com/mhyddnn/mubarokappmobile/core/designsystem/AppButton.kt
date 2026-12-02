@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +14,10 @@ import androidx.compose.ui.unit.dp
 import com.composeunstyled.UnstyledButton
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-private val ButtonPadding = PaddingValues(horizontal = 16.dp)
-private val ButtonArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+private val ButtonPadding = PaddingValues(horizontal = 18.dp)
+private val ButtonArrangement =
+    Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
 
-/**
- * Tombol primer lebar-penuh dengan dukungan state loading.
- * Saat [loading] true, tombol dinonaktifkan dan menampilkan spinner.
- */
 @Composable
 fun AppPrimaryButton(
     text: String,
@@ -29,21 +27,31 @@ fun AppPrimaryButton(
     loading: Boolean = false,
 ) {
     val colors = AppTheme.colors
+
     UnstyledButton(
         onClick = onClick,
         enabled = enabled && !loading,
-        shape = CardShape,
-        backgroundColor = if (enabled) colors.primary else colors.outlineVariant,
+        shape = FieldShape,
+        backgroundColor = if (enabled && !loading) {
+            colors.primary
+        } else {
+            colors.outlineVariant
+        },
         contentColor = colors.onPrimary,
         contentPadding = ButtonPadding,
         horizontalArrangement = ButtonArrangement,
-        modifier = modifier.fillMaxWidth().height(50.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(50.dp),
     ) {
-        ButtonContent(text = text, loading = loading, color = colors.onPrimary)
+        ButtonContent(
+            text = text,
+            loading = loading,
+            color = colors.onPrimary,
+        )
     }
 }
 
-/** Tombol sekunder (outline) lebar-penuh. */
 @Composable
 fun AppSecondaryButton(
     text: String,
@@ -53,22 +61,28 @@ fun AppSecondaryButton(
     loading: Boolean = false,
 ) {
     val colors = AppTheme.colors
+
     UnstyledButton(
         onClick = onClick,
         enabled = enabled && !loading,
-        shape = CardShape,
-        borderColor = colors.outline,
+        shape = FieldShape,
+        borderColor = colors.primary,
         borderWidth = 1.dp,
         contentColor = colors.primary,
         contentPadding = ButtonPadding,
         horizontalArrangement = ButtonArrangement,
-        modifier = modifier.fillMaxWidth().height(50.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(50.dp),
     ) {
-        ButtonContent(text = text, loading = loading, color = colors.primary)
+        ButtonContent(
+            text = text,
+            loading = loading,
+            color = colors.primary,
+        )
     }
 }
 
-/** Tombol teks polos (tanpa latar/border). */
 @Composable
 fun AppTextButton(
     text: String,
@@ -81,17 +95,37 @@ fun AppTextButton(
         onClick = onClick,
         enabled = enabled,
         shape = FieldShape,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(
+            horizontal = 12.dp,
+            vertical = 8.dp,
+        ),
         modifier = modifier,
     ) {
-        AppText(text = text, style = AppTheme.typography.labelLarge, color = color)
+        AppText(
+            text = text,
+            style = AppTheme.typography.labelLarge,
+            color = color,
+        )
     }
 }
 
 @Composable
-private fun ButtonContent(text: String, loading: Boolean, color: Color) {
+private fun ButtonContent(
+    text: String,
+    loading: Boolean,
+    color: Color,
+) {
     if (loading) {
-        AppSpinner(color = color, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+        AppSpinner(
+            color = color,
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.dp,
+        )
     }
-    AppText(text = text, color = color, style = AppTheme.typography.labelLarge)
+
+    AppText(
+        text = text,
+        color = color,
+        style = AppTheme.typography.labelLarge,
+    )
 }

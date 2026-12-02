@@ -20,14 +20,26 @@ fun NoticeBanner(
     onAction: (() -> Unit)? = null,
 ) {
     val (container, content) = tone.colors()
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .surface(color = container)
-            .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+            .surface(
+                color = container,
+                shape = FieldShape,
+                borderColor = content.copy(alpha = 0.18f),
+                borderWidth = 1.dp,
+            )
+            .padding(
+                start = 14.dp,
+                top = 6.dp,
+                bottom = 6.dp,
+                end = 6.dp,
+            ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+
         AppText(
             text = text,
             style = AppTheme.typography.bodySmall,
