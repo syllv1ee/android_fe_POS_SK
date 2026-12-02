@@ -12,9 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
 /**
- * Card untuk mengelompokkan konten di layar detail (mis. "Personil", "Barang dibawa",
- * "Pembayaran"). Judul di kiri, [trailing] opsional di kanan (mis. jumlah item / aksi), lalu
- * [content] tersusun vertikal dengan jarak antar-elemen yang konsisten.
+ * Kartu untuk mengelompokkan informasi pada halaman aplikasi.
  */
 @Composable
 fun SectionCard(
@@ -26,9 +24,14 @@ fun SectionCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .surface(color = AppTheme.colors.surface, elevation = 1.dp)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .surface(
+                color = AppTheme.colors.surface,
+                elevation = 2.dp,
+                borderColor = AppTheme.colors.outlineVariant.copy(alpha = 0.55f),
+                borderWidth = 0.7.dp,
+            )
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -37,11 +40,13 @@ fun SectionCard(
         ) {
             AppText(
                 text = title,
-                style = AppTheme.typography.titleSmall,
-                color = AppTheme.colors.onSurfaceVariant,
+                style = AppTheme.typography.titleMedium,
+                color = AppTheme.colors.onSurface,
             )
+
             trailing?.invoke()
         }
+
         content()
     }
 }

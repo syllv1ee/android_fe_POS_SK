@@ -75,6 +75,7 @@ fun VisitDetailScreen(
                 VisitDetailContent(
                     visit = state.visit,
                     isUpdating = state.isUpdating,
+                    canWrite = state.canWrite,
                     actionMessage = state.actionMessage,
                     onUpdateStatus = viewModel::updateStatus,
                     modifier = Modifier
@@ -90,6 +91,7 @@ fun VisitDetailScreen(
 private fun VisitDetailContent(
     visit: Visit,
     isUpdating: Boolean,
+    canWrite: Boolean = false,
     actionMessage: String?,
     onUpdateStatus: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -119,7 +121,9 @@ private fun VisitDetailContent(
         actionMessage?.let {
             NoticeBanner(
                 text = it,
-                tone = if (visit.status == "DIRENCANAKAN") {
+                tone = if (visit.syncStatus == "PENDING") {
+                    StatusTone.Warning
+                } else if (visit.status == "DIRENCANAKAN") {
                     StatusTone.Warning
                 } else {
                     StatusTone.Success
@@ -157,6 +161,13 @@ private fun VisitDetailContent(
                     text = statusText,
                     tone = statusTone,
                 )
+
+                if (visit.syncStatus == "PENDING") {
+                    StatusChip(
+                        text = "Menunggu sinkronisasi",
+                        tone = StatusTone.Warning,
+                    )
+                }
             }
         }
 
@@ -167,7 +178,7 @@ private fun VisitDetailContent(
             )
         }
 
-        if (visit.status == "DIRENCANAKAN") {
+        if (visit.status == "DIRENCANAKAN" && canWrite) {
             SectionCard(title = "Tindakan") {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -248,6 +259,7 @@ private fun VisitDetailPreview() {
             VisitDetailContent(
                 visit = visit,
                 isUpdating = false,
+                canWrite = true,
                 actionMessage = null,
                 onUpdateStatus = {},
                 modifier = Modifier

@@ -1,9 +1,10 @@
-
 package com.mhyddnn.mubarokappmobile.feature.visit.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mhyddnn.mubarokappmobile.core.common.Result
+import com.mhyddnn.mubarokappmobile.core.datastore.SessionManager
+import com.mhyddnn.mubarokappmobile.core.datastore.has
 import com.mhyddnn.mubarokappmobile.feature.visit.domain.NewVisit
 import com.mhyddnn.mubarokappmobile.feature.visit.domain.VisitMarketArea
 import com.mhyddnn.mubarokappmobile.feature.visit.domain.VisitRepository
@@ -27,17 +28,27 @@ data class VisitFormUiState(
     val errorMessage: String? = null,
     val fieldErrors: Map<String, String> = emptyMap(),
     val createdVisitId: Int? = null,
+    val canWrite: Boolean = false,
 )
 
 @HiltViewModel
 class VisitFormViewModel @Inject constructor(
     private val repository: VisitRepository,
+    private val sessionManager: SessionManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VisitFormUiState())
     val uiState: StateFlow<VisitFormUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            sessionManager.session.collect { session ->
+                _uiState.update {
+                    it.copy(canWrite = session?.has("visit:write") == true)
+                }
+            }
+        }
+
         loadMaster()
     }
 
@@ -88,6 +99,13 @@ class VisitFormViewModel @Inject constructor(
 
     fun submit() {
         val current = _uiState.value
+
+        if (!current.canWrite) {
+            _uiState.update {
+                it.copy(errorMessage = "Kamu tidak memiliki izin untuk menambahkan kunjungan.")
+            }
+            return
+        }
 
         if (current.isSaving) return
 

@@ -40,7 +40,7 @@ class VisitRepositoryImpl @Inject constructor(
         }.getOrNull()
 
     private fun decodeVisitDomain(entity: VisitEntity): Visit? =
-        decodeVisit(entity)?.toDomain()
+        decodeVisit(entity)?.toDomain()?.copy(syncStatus = entity.syncStatus)
 
     private fun nextPosition(items: List<VisitEntity>): Int =
         (items.maxOfOrNull { it.position } ?: -1) + 1
@@ -386,7 +386,7 @@ class VisitRepositoryImpl @Inject constructor(
 
         syncScheduler.schedule()
 
-        return Result.Success(localDto.toDomain())
+        return Result.Success(localDto.toDomain().copy(syncStatus = "PENDING"))
     }
 
     override suspend fun updateStatus(
@@ -470,6 +470,6 @@ class VisitRepositoryImpl @Inject constructor(
 
         syncScheduler.schedule()
 
-        return Result.Success(updatedDto.toDomain())
+        return Result.Success(updatedDto.toDomain().copy(syncStatus = "PENDING"))
     }
 }
