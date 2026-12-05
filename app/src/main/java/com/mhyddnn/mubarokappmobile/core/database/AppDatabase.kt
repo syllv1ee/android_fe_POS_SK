@@ -1,5 +1,4 @@
-
-package com.mhyddnn.mubarokappmobile.core.database
+﻿package com.mhyddnn.mubarokappmobile.core.database
 
 import android.content.Context
 import androidx.room.Database
@@ -17,6 +16,10 @@ import com.mhyddnn.mubarokappmobile.feature.visit.data.VisitDao
 import com.mhyddnn.mubarokappmobile.feature.visit.data.VisitEntity
 import com.mhyddnn.mubarokappmobile.feature.visit.data.VisitMarketAreaDao
 import com.mhyddnn.mubarokappmobile.feature.visit.data.VisitMarketAreaEntity
+import com.mhyddnn.mubarokappmobile.feature.invoice.data.InvoiceDao
+import com.mhyddnn.mubarokappmobile.feature.invoice.data.InvoiceEntity
+import com.mhyddnn.mubarokappmobile.feature.invoice.data.InvoiceMasterDataDao
+import com.mhyddnn.mubarokappmobile.feature.invoice.data.InvoiceMasterDataEntity
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,8 +33,10 @@ import javax.inject.Singleton
  *
  * Versi 2 menambahkan visit_cache.
  * Versi 3 menambahkan visit_market_area_cache.
+ * Versi 4 menambahkan invoice_cache dan invoice_master_data_cache.
  *
- * Migrasi mempertahankan data Plan, Visit, dan antrean sinkronisasi.
+ * Migrasi mempertahankan data Plan, Visit, Invoice,
+ * dan antrean sinkronisasi.
  */
 @Database(
     entities = [
@@ -40,8 +45,10 @@ import javax.inject.Singleton
         MasterDataEntity::class,
         VisitEntity::class,
         VisitMarketAreaEntity::class,
+        InvoiceEntity::class,
+        InvoiceMasterDataEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -53,6 +60,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun visitDao(): VisitDao
 
     abstract fun visitMarketAreaDao(): VisitMarketAreaDao
+
+    abstract fun invoiceDao(): InvoiceDao
+
+    abstract fun invoiceMasterDataDao(): InvoiceMasterDataDao
 }
 
 /**
@@ -101,6 +112,37 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/**
+ * Migrasi database versi 3 ke versi 4.
+ * Menambahkan cache daftar/detail Invoice dan master data Invoice.
+ */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `invoice_cache` (
+                `owner` TEXT NOT NULL,
+                `id` INTEGER NOT NULL,
+                `position` INTEGER NOT NULL,
+                `json` TEXT NOT NULL,
+                PRIMARY KEY(`owner`, `id`)
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `invoice_master_data_cache` (
+                `owner` TEXT NOT NULL,
+                `json` TEXT NOT NULL,
+                PRIMARY KEY(`owner`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -118,6 +160,7 @@ object DatabaseModule {
             .addMigrations(
                 MIGRATION_1_2,
                 MIGRATION_2_3,
+                MIGRATION_3_4,
             )
             .build()
 
@@ -136,6 +179,14 @@ object DatabaseModule {
     @Provides
     fun provideVisitMarketAreaDao(db: AppDatabase): VisitMarketAreaDao =
         db.visitMarketAreaDao()
+
+    @Provides
+    fun provideInvoiceDao(db: AppDatabase): InvoiceDao =
+        db.invoiceDao()
+
+    @Provides
+    fun provideInvoiceMasterDataDao(db: AppDatabase): InvoiceMasterDataDao =
+        db.invoiceMasterDataDao()
 
     @Provides
     @Singleton
