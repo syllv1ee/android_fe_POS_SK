@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.mhyddnn.mubarokappmobile.feature.auth.ui.LoginScreen
 import com.mhyddnn.mubarokappmobile.feature.dashboard.ui.DashboardScreen
+import com.mhyddnn.mubarokappmobile.feature.invoice.invoiceGraph
 import com.mhyddnn.mubarokappmobile.feature.profile.ui.ProfileScreen
 import com.mhyddnn.mubarokappmobile.feature.salescanvas.salesCanvasGraph
 import com.mhyddnn.mubarokappmobile.feature.visit.visitGraph
@@ -48,6 +49,8 @@ fun AppNavHost(
         salesCanvasGraph(navController)
 
         visitGraph(navController)
+
+        invoiceGraph(navController)
 
         composable<Routes.Profile> {
             ProfileScreen(
