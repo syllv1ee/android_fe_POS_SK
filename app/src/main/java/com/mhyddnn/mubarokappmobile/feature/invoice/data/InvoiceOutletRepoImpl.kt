@@ -1,21 +1,17 @@
-
 package com.mhyddnn.mubarokappmobile.feature.invoice.data
 
 import com.google.gson.Gson
+import com.mhyddnn.mubarokappmobile.core.common.Page
 import com.mhyddnn.mubarokappmobile.core.common.Result
 import com.mhyddnn.mubarokappmobile.core.common.map
+import com.mhyddnn.mubarokappmobile.core.common.mapItems
 import com.mhyddnn.mubarokappmobile.core.datastore.SessionManager
 import com.mhyddnn.mubarokappmobile.core.network.safeApiCall
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.Invoice
-import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceDetail
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceMasterData
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceOption
-import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceOutlet
-import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoicePayment
-import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceProduct
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceRepository
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.NewInvoice
-import com.mhyddnn.mubarokappmobile.feature.invoice.domain.NewInvoiceDetail
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -61,20 +57,19 @@ class InvoiceOutletRepoImpl @Inject constructor(
         username: String,
         outletId: Int?,
         planId: Int?,
-    ): List<Invoice> =
+    ): List<InvoiceDto> =
         invoiceDao.getAll(username)
-            .mapNotNull { entity ->
-                decodeInvoice(entity)?.toDomain()
-            }
-            .filter { invoice ->
-                (outletId == null || invoice.outletId == outletId) &&
-                        (planId == null || invoice.salesKanvasPlanId == planId)
+            .mapNotNull { decodeInvoice(it) }
+            .filter { dto ->
+                (outletId == null || dto.outletId == outletId) &&
+                        (planId == null || dto.salesKanvasPlanId == planId)
             }
 
-    override suspend fun getInvoices(
+    /** Ambil dari server lalu simpan ke cache; jika gagal, pakai data cache. */
+    private suspend fun fetchInvoices(
         outletId: Int?,
         planId: Int?,
-    ): Result<List<Invoice>> {
+    ): Result<List<InvoiceDto>> {
         val result = safeApiCall {
             api.getInvoices(
                 outletId = outletId,
@@ -104,9 +99,7 @@ class InvoiceOutletRepoImpl @Inject constructor(
                 }
             }
 
-            return result.map { invoices ->
-                invoices.map { it.toDomain() }
-            }
+            return result
         }
 
         if (result is Result.Loading) return result
@@ -119,6 +112,39 @@ class InvoiceOutletRepoImpl @Inject constructor(
             Result.Success(cached)
         } else {
             error
+        }
+    }
+
+    override suspend fun getInvoices(
+        outletId: Int?,
+        planId: Int?,
+    ): Result<List<Invoice>> =
+        fetchInvoices(outletId, planId).map { invoices ->
+            invoices.map { it.toDomain() }
+        }
+
+    override suspend fun getInvoicesPage(
+        page: Int,
+        limit: Int,
+        outletId: Int?,
+        planId: Int?,
+    ): Result<Page<Invoice>> {
+        val safePage = page.coerceAtLeast(1)
+        val safeLimit = limit.coerceAtLeast(1)
+
+        return fetchInvoices(outletId, planId).map { all ->
+            val totalPages = ((all.size + safeLimit - 1) / safeLimit)
+                .coerceAtLeast(1)
+
+            InvoicePageDto(
+                items = all.drop((safePage - 1) * safeLimit).take(safeLimit),
+                meta = InvoiceMetaDto(
+                    page = safePage,
+                    limit = safeLimit,
+                    total = all.size,
+                    totalPages = totalPages,
+                ),
+            ).toPage().mapItems { it.toDomain() }
         }
     }
 
@@ -193,7 +219,9 @@ class InvoiceOutletRepoImpl @Inject constructor(
                     runCatching {
                         gson.fromJson(
                             it.json,
-                            InvoiceMasterData::class.java,
+                            InvoiceMasterCacheDto::class.java,
+                        ).toDomain(
+                            offlineMessage = "Mode offline: menampilkan data tersimpan.",
                         )
                     }.getOrNull()
                 }
@@ -220,14 +248,7 @@ class InvoiceOutletRepoImpl @Inject constructor(
                         code = it.code,
                     )
                 },
-                products = productData.map {
-                    InvoiceProduct(
-                        id = it.id,
-                        code = it.code,
-                        name = it.name,
-                        unit = it.unit,
-                    )
-                },
+                products = productData.map { it.toDomain() },
                 plans = planData.map {
                     InvoiceOption(
                         id = it.id,
@@ -288,75 +309,3 @@ class InvoiceOutletRepoImpl @Inject constructor(
         return result.map { it.toDomain() }
     }
 }
-
-// ============================================================
-// DTO TO DOMAIN
-// ============================================================
-
-private fun InvoiceDto.toDomain(): Invoice = Invoice(
-    id = id,
-    invoiceNo = invoiceNo,
-    date = date,
-    outletId = outletId,
-    salesKanvasPlanId = salesKanvasPlanId,
-    paymentType = paymentType,
-    topDays = topDays,
-    dueDate = dueDate,
-    total = total,
-    outlet = outlet?.let {
-        InvoiceOutlet(
-            id = it.id,
-            code = it.code,
-            name = it.name,
-        )
-    },
-    details = details.map { it.toDomain() },
-    payments = payments.map { it.toDomain() },
-)
-
-private fun InvoiceDetailDto.toDomain(): InvoiceDetail = InvoiceDetail(
-    id = id,
-    invoiceOutletId = invoiceOutletId,
-    productId = productId,
-    batch = batch,
-    qty = qty,
-    price = price,
-    subtotal = subtotal,
-    product = product?.let {
-        InvoiceProduct(
-            id = it.id,
-            code = it.code,
-            name = it.name,
-            unit = it.unit,
-        )
-    },
-)
-
-private fun InvoicePaymentDto.toDomain(): InvoicePayment = InvoicePayment(
-    id = id,
-    invoiceOutletId = invoiceOutletId,
-    date = date,
-    amount = amount,
-)
-
-// ============================================================
-// DOMAIN TO REQUEST
-// ============================================================
-
-private fun NewInvoice.toRequest(): CreateInvoiceRequest =
-    CreateInvoiceRequest(
-        date = date,
-        outletId = outletId,
-        salesKanvasPlanId = salesKanvasPlanId,
-        paymentType = paymentType,
-        topDays = topDays,
-        details = details.map { it.toRequest() },
-    )
-
-private fun NewInvoiceDetail.toRequest(): CreateInvoiceDetailRequest =
-    CreateInvoiceDetailRequest(
-        productId = productId,
-        batch = batch,
-        qty = qty,
-        price = price,
-    )
