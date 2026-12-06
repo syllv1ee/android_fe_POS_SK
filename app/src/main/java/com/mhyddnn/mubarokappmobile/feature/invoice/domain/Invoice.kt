@@ -1,4 +1,3 @@
-
 package com.mhyddnn.mubarokappmobile.feature.invoice.domain
 
 data class Invoice(
@@ -58,6 +57,7 @@ data class InvoiceMasterData(
     val products: List<InvoiceProduct> = emptyList(),
     val plans: List<InvoiceOption> = emptyList(),
     val marketAreas: List<InvoiceOption> = emptyList(),
+    val offlineMessage: String? = null,
 )
 
 data class NewInvoice(
@@ -74,6 +74,13 @@ data class NewInvoiceDetail(
     val batch: String? = null,
     val qty: Int,
     val price: Double? = null,
+)
+
+data class PendingInvoice(
+    val id: String,
+    val outletId: Int,
+    val date: String,
+    val failedMessage: String?,
 )
 
 object InvoicePaymentType {

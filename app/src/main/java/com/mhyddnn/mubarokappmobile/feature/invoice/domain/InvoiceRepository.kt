@@ -1,6 +1,6 @@
-
 package com.mhyddnn.mubarokappmobile.feature.invoice.domain
 
+import com.mhyddnn.mubarokappmobile.core.common.Page
 import com.mhyddnn.mubarokappmobile.core.common.Result
 
 interface InvoiceRepository {
@@ -9,6 +9,13 @@ interface InvoiceRepository {
         outletId: Int? = null,
         planId: Int? = null,
     ): Result<List<Invoice>>
+
+    suspend fun getInvoicesPage(
+        page: Int = 1,
+        limit: Int = 20,
+        outletId: Int? = null,
+        planId: Int? = null,
+    ): Result<Page<Invoice>>
 
     suspend fun getInvoice(id: Int): Result<Invoice>
 

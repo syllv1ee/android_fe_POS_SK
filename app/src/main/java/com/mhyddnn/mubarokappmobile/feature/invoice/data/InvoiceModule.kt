@@ -17,7 +17,7 @@ abstract class InvoiceModule {
     @Binds
     @Singleton
     abstract fun bindInvoiceRepository(
-        impl: InvoiceRepositoryImpl,
+        impl: InvoiceOutletRepoImpl,
     ): InvoiceRepository
 
     companion object {

@@ -21,7 +21,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-class InvoiceRepositoryImpl @Inject constructor(
+class InvoiceOutletRepoImpl @Inject constructor(
     private val api: InvoiceApi,
     private val invoiceDao: InvoiceDao,
     private val masterDataDao: InvoiceMasterDataDao,
@@ -144,7 +144,9 @@ class InvoiceRepositoryImpl @Inject constructor(
             invoiceDao.getById(it, id)
         }
 
-        val invoice = cached?.let { decodeInvoice(it)?.toDomain() }
+        val invoice = cached?.let {
+            decodeInvoice(it)?.toDomain()
+        }
 
         return if (invoice != null) {
             Result.Success(invoice)
