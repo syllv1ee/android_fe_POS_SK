@@ -6,11 +6,6 @@ import com.mhyddnn.mubarokappmobile.core.common.Result
 interface InvoiceRepository {
 
     suspend fun getInvoices(
-        outletId: Int? = null,
-        planId: Int? = null,
-    ): Result<List<Invoice>>
-
-    suspend fun getInvoicesPage(
         page: Int = 1,
         limit: Int = 20,
         outletId: Int? = null,

@@ -1,4 +1,3 @@
-
 package com.mhyddnn.mubarokappmobile.feature.invoice.ui
 
 import androidx.lifecycle.ViewModel
@@ -37,7 +36,10 @@ class InvoiceListViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
 
         _uiState.update {
-            it.copy(isLoading = true, errorMessage = null)
+            it.copy(
+                isLoading = true,
+                errorMessage = null,
+            )
         }
 
         viewModelScope.launch {
@@ -49,7 +51,10 @@ class InvoiceListViewModel @Inject constructor(
         if (_uiState.value.isRefreshing) return
 
         _uiState.update {
-            it.copy(isRefreshing = true, errorMessage = null)
+            it.copy(
+                isRefreshing = true,
+                errorMessage = null,
+            )
         }
 
         viewModelScope.launch {
@@ -58,13 +63,18 @@ class InvoiceListViewModel @Inject constructor(
     }
 
     private suspend fun fetch() {
-        when (val result = repository.getInvoices()) {
+        when (
+            val result = repository.getInvoices(
+                page = 1,
+                limit = 20,
+            )
+        ) {
             is Result.Success -> {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        invoices = result.data,
+                        invoices = result.data.items,
                         errorMessage = null,
                     )
                 }

@@ -92,6 +92,20 @@ private fun InvoiceDetailContent(
         else -> StatusTone.Neutral
     }
 
+    val syncStatus = invoice.syncStatus.uppercase()
+
+    val syncLabel = when (syncStatus) {
+        "PENDING" -> "Menunggu sinkronisasi"
+        "FAILED" -> "Gagal sinkronisasi"
+        else -> "Tersinkronisasi"
+    }
+
+    val syncTone = when (syncStatus) {
+        "PENDING" -> StatusTone.Info
+        "FAILED" -> StatusTone.Danger
+        else -> StatusTone.Success
+    }
+
     val invoiceNumber = invoice.invoiceNo
         ?.takeIf { it.isNotBlank() }
         ?: "Invoice #${invoice.id}"
@@ -161,6 +175,11 @@ private fun InvoiceDetailContent(
                 StatusChip(
                     text = paymentLabel,
                     tone = paymentTone,
+                )
+
+                StatusChip(
+                    text = syncLabel,
+                    tone = syncTone,
                 )
 
                 if (invoice.paymentType == "TOP") {

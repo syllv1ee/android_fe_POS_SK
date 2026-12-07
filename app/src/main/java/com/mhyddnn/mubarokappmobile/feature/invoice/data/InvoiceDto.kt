@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.feature.invoice.data
 
 import com.google.gson.Gson
@@ -14,10 +15,6 @@ import com.mhyddnn.mubarokappmobile.feature.invoice.domain.InvoiceProduct
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.NewInvoice
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.NewInvoiceDetail
 import com.mhyddnn.mubarokappmobile.feature.invoice.domain.PendingInvoice
-
-// ============================================================
-// INVOICE RESPONSE DTO
-// ============================================================
 
 data class InvoiceDto(
     val id: Int = 0,
@@ -49,11 +46,10 @@ data class InvoiceDto(
     val details: List<InvoiceDetailDto> = emptyList(),
 
     val payments: List<InvoicePaymentDto> = emptyList(),
-)
 
-// ============================================================
-// PAGINATION DTO
-// ============================================================
+    @Transient
+    val syncStatus: String = "SYNCED",
+)
 
 data class InvoicePageDto(
     val items: List<InvoiceDto>? = null,
@@ -67,19 +63,11 @@ data class InvoiceMetaDto(
     val totalPages: Int? = null,
 )
 
-// ============================================================
-// OUTLET RESPONSE DTO
-// ============================================================
-
 data class InvoiceOutletDto(
     val id: Int = 0,
     val code: String? = null,
     val name: String? = null,
 )
-
-// ============================================================
-// PRODUCT RESPONSE DTO
-// ============================================================
 
 data class InvoiceProductOptionDto(
     val id: Int = 0,
@@ -87,10 +75,6 @@ data class InvoiceProductOptionDto(
     val name: String? = null,
     val unit: String? = null,
 )
-
-// ============================================================
-// INVOICE DETAIL RESPONSE DTO
-// ============================================================
 
 data class InvoiceDetailDto(
     val id: Int = 0,
@@ -112,10 +96,6 @@ data class InvoiceDetailDto(
     val product: InvoiceProductOptionDto? = null,
 )
 
-// ============================================================
-// INVOICE PAYMENT RESPONSE DTO
-// ============================================================
-
 data class InvoicePaymentDto(
     val id: Int = 0,
 
@@ -126,10 +106,6 @@ data class InvoicePaymentDto(
 
     val amount: Double = 0.0,
 )
-
-// ============================================================
-// MASTER DATA CACHE DTO
-// ============================================================
 
 data class InvoiceMasterCacheDto(
     val outlets: List<InvoiceOptionCacheDto>? = null,
@@ -143,10 +119,6 @@ data class InvoiceOptionCacheDto(
     val name: String? = null,
     val code: String? = null,
 )
-
-// ============================================================
-// CREATE INVOICE REQUEST
-// ============================================================
 
 data class CreateInvoiceRequest(
     val date: String,
@@ -166,10 +138,6 @@ data class CreateInvoiceRequest(
     val details: List<CreateInvoiceDetailRequest>,
 )
 
-// ============================================================
-// CREATE INVOICE DETAIL REQUEST
-// ============================================================
-
 data class CreateInvoiceDetailRequest(
     @SerializedName("product_id")
     val productId: Int,
@@ -181,12 +149,9 @@ data class CreateInvoiceDetailRequest(
     val price: Double? = null,
 )
 
-// ============================================================
-// PAGINATION MAPPER
-// ============================================================
-
 fun InvoicePageDto.toPage(): Page<InvoiceDto> {
     val list = items.orEmpty()
+
     return Page(
         items = list,
         page = meta?.page ?: 1,
@@ -196,19 +161,17 @@ fun InvoicePageDto.toPage(): Page<InvoiceDto> {
     )
 }
 
-// ============================================================
-// DTO TO DOMAIN
-// ============================================================
-
-fun InvoiceDto.toDomain(): Invoice = Invoice(
+fun InvoiceDto.toDomain(
+    syncStatus: String = this.syncStatus,
+): Invoice = Invoice(
     id = id,
     invoiceNo = invoiceNo,
-    date = date?.take(10), // "yyyy-MM-dd"
+    date = date?.take(10),
     outletId = outletId,
     salesKanvasPlanId = salesKanvasPlanId,
     paymentType = paymentType,
     topDays = topDays,
-    dueDate = dueDate?.take(10), // "yyyy-MM-dd"
+    dueDate = dueDate?.take(10),
     total = total,
     outlet = outlet?.let {
         InvoiceOutlet(
@@ -219,6 +182,7 @@ fun InvoiceDto.toDomain(): Invoice = Invoice(
     },
     details = details.map { it.toDomain() },
     payments = payments.map { it.toDomain() },
+    syncStatus = syncStatus,
 )
 
 fun InvoiceDetailDto.toDomain(): InvoiceDetail = InvoiceDetail(
@@ -262,10 +226,6 @@ fun InvoiceMasterCacheDto.toDomain(
     offlineMessage = offlineMessage,
 )
 
-// ============================================================
-// DOMAIN TO REQUEST
-// ============================================================
-
 fun NewInvoice.toRequest(): CreateInvoiceRequest =
     CreateInvoiceRequest(
         date = date,
@@ -284,19 +244,17 @@ fun NewInvoiceDetail.toRequest(): CreateInvoiceDetailRequest =
         price = price,
     )
 
-// ============================================================
-// SYNC QUEUE TO PENDING INVOICE
-// ============================================================
-
 private val gson = Gson()
 
-/** Item antrean sinkron `POST invoices` → ringkasan "Belum terkirim" di daftar. */
 fun SyncQueueEntity.toPendingInvoice(): PendingInvoice {
     val req = gson.fromJson(body, CreateInvoiceRequest::class.java)
+
     return PendingInvoice(
         id = id,
         outletId = req.outletId,
         date = req.date,
-        failedMessage = error.takeIf { status == SyncQueueEntity.STATUS_FAILED },
+        failedMessage = error.takeIf {
+            status == SyncQueueEntity.STATUS_FAILED
+        },
     )
 }

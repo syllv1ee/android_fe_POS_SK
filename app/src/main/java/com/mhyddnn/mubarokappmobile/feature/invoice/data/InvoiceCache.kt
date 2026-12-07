@@ -8,19 +8,18 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 
-/**
- * Cache daftar dan detail Invoice per pengguna.
- * JSON menyimpan InvoiceDto lengkap.
- */
 @Entity(
     tableName = "invoice_cache",
-    primaryKeys = ["owner", "id"],
+    primaryKeys = ["owner", "localId"],
 )
 data class InvoiceEntity(
     val owner: String,
-    val id: Int,
+    val localId: Int,
+    val serverId: Int?,
+    val idempotencyKey: String?,
     val position: Int,
     val json: String,
+    val syncStatus: String,
 )
 
 @Dao
@@ -38,11 +37,38 @@ interface InvoiceDao {
     @Query(
         """
         SELECT * FROM invoice_cache
-        WHERE owner = :owner AND id = :id
+        WHERE owner = :owner AND localId = :localId
         LIMIT 1
         """
     )
-    suspend fun getById(owner: String, id: Int): InvoiceEntity?
+    suspend fun getByLocalId(
+        owner: String,
+        localId: Int,
+    ): InvoiceEntity?
+
+    @Query(
+        """
+        SELECT * FROM invoice_cache
+        WHERE owner = :owner AND serverId = :serverId
+        LIMIT 1
+        """
+    )
+    suspend fun getByServerId(
+        owner: String,
+        serverId: Int,
+    ): InvoiceEntity?
+
+    @Query(
+        """
+        SELECT * FROM invoice_cache
+        WHERE owner = :owner AND idempotencyKey = :key
+        LIMIT 1
+        """
+    )
+    suspend fun getByIdempotencyKey(
+        owner: String,
+        key: String,
+    ): InvoiceEntity?
 
     @Upsert
     suspend fun upsert(item: InvoiceEntity)
@@ -53,22 +79,68 @@ interface InvoiceDao {
     @Query(
         """
         DELETE FROM invoice_cache
-        WHERE owner = :owner AND id = :id
+        WHERE owner = :owner AND localId = :localId
         """
     )
-    suspend fun deleteById(owner: String, id: Int)
+    suspend fun deleteByLocalId(
+        owner: String,
+        localId: Int,
+    )
 
     @Query("DELETE FROM invoice_cache WHERE owner = :owner")
     suspend fun clear(owner: String)
 
+    @Query(
+        """
+        UPDATE invoice_cache
+        SET serverId = :serverId,
+            json = :json,
+            syncStatus = :syncStatus
+        WHERE owner = :owner AND localId = :localId
+        """
+    )
+    suspend fun markAsSynced(
+        owner: String,
+        localId: Int,
+        serverId: Int,
+        json: String,
+        syncStatus: String = "SYNCED",
+    )
+
+    @Query(
+        """
+        UPDATE invoice_cache
+        SET syncStatus = 'FAILED'
+        WHERE owner = :owner AND idempotencyKey = :key
+        """
+    )
+    suspend fun markAsFailed(
+        owner: String,
+        key: String,
+    )
+
+    /**
+     * Mengganti data Invoice server tanpa menghapus Invoice lokal
+     * yang masih menunggu sinkronisasi atau sudah direkonsiliasi.
+     */
     @Transaction
-    suspend fun replaceAll(
+    suspend fun replaceSyncedInvoices(
         owner: String,
         items: List<InvoiceEntity>,
     ) {
-        clear(owner)
+        deleteCanonicalSyncedInvoices(owner)
         upsertAll(items)
     }
+
+    @Query(
+        """
+        DELETE FROM invoice_cache
+        WHERE owner = :owner
+          AND syncStatus = 'SYNCED'
+          AND localId = serverId
+        """
+    )
+    suspend fun deleteCanonicalSyncedInvoices(owner: String)
 }
 
 /**
@@ -104,4 +176,3 @@ interface InvoiceMasterDataDao {
     )
     suspend fun clear(owner: String)
 }
-

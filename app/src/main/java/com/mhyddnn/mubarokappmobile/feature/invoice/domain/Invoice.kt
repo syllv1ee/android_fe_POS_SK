@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.feature.invoice.domain
 
 data class Invoice(
@@ -13,6 +14,7 @@ data class Invoice(
     val outlet: InvoiceOutlet?,
     val details: List<InvoiceDetail> = emptyList(),
     val payments: List<InvoicePayment> = emptyList(),
+    val syncStatus: String = "SYNCED",
 )
 
 data class InvoiceOutlet(
