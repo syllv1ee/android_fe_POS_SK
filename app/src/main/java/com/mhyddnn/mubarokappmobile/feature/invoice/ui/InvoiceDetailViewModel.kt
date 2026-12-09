@@ -37,6 +37,20 @@ class InvoiceDetailViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            // 1. Tampilkan data lokal terlebih dahulu.
+            val cached = repository.cachedInvoice(id)
+
+            if (cached != null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        invoice = cached,
+                        errorMessage = null,
+                    )
+                }
+            }
+
+            // 2. Coba ambil detail terbaru dari server.
             when (val result = repository.getInvoice(id)) {
                 is Result.Success -> {
                     _uiState.update {
@@ -52,12 +66,20 @@ class InvoiceDetailViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = result.message,
+                            errorMessage = if (it.invoice != null) {
+                                null
+                            } else {
+                                result.message
+                            },
                         )
                     }
                 }
 
-                Result.Loading -> Unit
+                Result.Loading -> {
+                    _uiState.update {
+                        it.copy(isLoading = false)
+                    }
+                }
             }
         }
     }

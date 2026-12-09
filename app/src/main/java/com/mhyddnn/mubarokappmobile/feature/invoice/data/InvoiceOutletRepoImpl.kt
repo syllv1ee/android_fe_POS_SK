@@ -39,8 +39,10 @@ class InvoiceOutletRepoImpl @Inject constructor(
 
     private fun decodeInvoice(entity: InvoiceEntity): InvoiceDto? =
         runCatching {
-            gson.fromJson(entity.json, InvoiceDto::class.java)
-                .copy(syncStatus = entity.syncStatus)
+            gson.fromJson(
+                entity.json,
+                InvoiceDto::class.java,
+            ).copy(syncStatus = entity.syncStatus)
         }.getOrNull()
 
     private fun nextPosition(items: List<InvoiceEntity>): Int =
@@ -94,10 +96,11 @@ class InvoiceOutletRepoImpl @Inject constructor(
         if (result is Result.Success) {
             val username = owner() ?: return result
 
-            val all = invoiceDao.getAll(username)
-
             val entities = result.data.mapIndexed { index, dto ->
-                val existing = invoiceDao.getByServerId(username, dto.id)
+                val existing = invoiceDao.getByServerId(
+                    username,
+                    dto.id,
+                )
 
                 InvoiceEntity(
                     owner = username,
@@ -111,14 +114,19 @@ class InvoiceOutletRepoImpl @Inject constructor(
             }
 
             if (outletId == null && planId == null) {
-                invoiceDao.replaceSyncedInvoices(username, entities)
+                invoiceDao.replaceSyncedInvoices(
+                    username,
+                    entities,
+                )
             } else {
                 invoiceDao.upsertAll(entities)
             }
 
             // Invoice lokal yang belum terkirim tetap ditampilkan.
             val localInvoices = invoiceDao.getAll(username)
-                .filter { it.localId < 0 && it.serverId == null }
+                .filter { entity ->
+                    entity.localId < 0 && entity.serverId == null
+                }
                 .mapNotNull { entity ->
                     decodeInvoice(entity)
                 }
@@ -167,8 +175,10 @@ class InvoiceOutletRepoImpl @Inject constructor(
             planId = planId,
         ).map { invoices ->
             val total = invoices.size
-            val totalPages = ((total + safeLimit - 1) / safeLimit)
-                .coerceAtLeast(1)
+
+            val totalPages = (
+                    (total + safeLimit - 1) / safeLimit
+                    ).coerceAtLeast(1)
 
             val offset = (
                     (safePage.toLong() - 1L) * safeLimit
@@ -187,6 +197,33 @@ class InvoiceOutletRepoImpl @Inject constructor(
         }
     }
 
+    override suspend fun cachedInvoices(): List<Invoice> {
+        val username = owner() ?: return emptyList()
+        val entities = invoiceDao.getAll(username)
+
+        val decoded = entities.map { entity ->
+            decodeInvoice(entity)
+        }
+
+        return decoded.mapIndexedNotNull { index, dto ->
+            dto?.toDomain(entities[index].syncStatus)
+        }
+    }
+
+    override suspend fun cachedInvoice(id: Int): Invoice? {
+        val username = owner() ?: return null
+
+        val entity = if (id < 0) {
+            invoiceDao.getByLocalId(username, id)
+        } else {
+            invoiceDao.getByServerId(username, id)
+                ?: invoiceDao.getByLocalId(username, id)
+        } ?: return null
+
+        return decodeInvoice(entity)
+            ?.toDomain(entity.syncStatus)
+    }
+
     override suspend fun getInvoice(id: Int): Result<Invoice> {
         val username = owner()
 
@@ -201,20 +238,27 @@ class InvoiceOutletRepoImpl @Inject constructor(
             null
         }
 
-        // Invoice lokal yang belum memiliki ID server langsung dibuka dari Room.
+        // Invoice lokal yang belum memiliki ID server
+        // langsung dibuka dari Room.
         if (cachedEntity != null && cachedEntity.serverId == null) {
             val local = decodeInvoice(cachedEntity)
 
             return local?.let {
-                Result.Success(it.toDomain(cachedEntity.syncStatus))
-            } ?: Result.Error("Data Invoice lokal tidak dapat dibaca.")
+                Result.Success(
+                    it.toDomain(cachedEntity.syncStatus),
+                )
+            } ?: Result.Error(
+                "Data Invoice lokal tidak dapat dibaca.",
+            )
         }
 
         val serverId = if (id < 0) {
             cachedEntity?.serverId
         } else {
             id
-        } ?: return Result.Error("Data Invoice tidak ditemukan.")
+        } ?: return Result.Error(
+            "Data Invoice tidak ditemukan.",
+        )
 
         val result = safeApiCall {
             api.getInvoice(serverId)
@@ -242,7 +286,8 @@ class InvoiceOutletRepoImpl @Inject constructor(
             }
 
         val cached = fallback?.let { entity ->
-            decodeInvoice(entity)?.toDomain(entity.syncStatus)
+            decodeInvoice(entity)
+                ?.toDomain(entity.syncStatus)
         }
 
         return if (cached != null) {
@@ -252,10 +297,68 @@ class InvoiceOutletRepoImpl @Inject constructor(
         }
     }
 
-    override suspend fun getMasterData(): Result<InvoiceMasterData> =
-        coroutineScope {
-            val username = owner()
+    override suspend fun getMasterData(): Result<InvoiceMasterData> {
+        val username = owner()
+        val fresh = fetchMasterData()
 
+        if (fresh is Result.Success) {
+            if (username != null) {
+                masterDataDao.upsert(
+                    InvoiceMasterDataEntity(
+                        owner = username,
+                        json = gson.toJson(fresh.data),
+                    ),
+                )
+            }
+
+            return Result.Success(fresh.data.toDomain())
+        }
+
+        val cached = username?.let {
+            masterDataDao.get(it)
+        }
+
+        val cachedDto = cached?.let {
+            runCatching {
+                gson.fromJson(
+                    it.json,
+                    InvoiceMasterCacheDto::class.java,
+                )
+            }.getOrNull()
+        }
+
+        if (cachedDto != null) {
+            val offlineMessage = when (fresh) {
+                is Result.Error -> fresh.message
+                else -> "Mode offline: menampilkan data tersimpan."
+            }
+
+            return Result.Success(
+                cachedDto.toDomain(offlineMessage),
+            )
+        }
+
+        return when (fresh) {
+            is Result.Error -> fresh
+            is Result.Loading -> Result.Loading
+            is Result.Success -> Result.Success(fresh.data.toDomain())
+        }
+    }
+
+    override suspend fun cachedMasterData(): InvoiceMasterData? {
+        val username = owner() ?: return null
+        val cached = masterDataDao.get(username) ?: return null
+
+        return runCatching {
+            gson.fromJson(
+                cached.json,
+                InvoiceMasterCacheDto::class.java,
+            ).toDomain()
+        }.getOrNull()
+    }
+
+    private suspend fun fetchMasterData(): Result<InvoiceMasterCacheDto> =
+        coroutineScope {
             val outletsDeferred = async {
                 safeApiCall { api.getOutlets() }
             }
@@ -277,34 +380,23 @@ class InvoiceOutletRepoImpl @Inject constructor(
             val plans = plansDeferred.await()
             val areas = areasDeferred.await()
 
-            val error = listOf(outlets, products, plans, areas)
+            val results = listOf(
+                outlets,
+                products,
+                plans,
+                areas,
+            )
+
+            val error = results
                 .filterIsInstance<Result.Error>()
                 .firstOrNull()
 
-            val loading = listOf(outlets, products, plans, areas)
-                .any { it is Result.Loading }
+            if (error != null) {
+                return@coroutineScope error
+            }
 
-            if (error != null || loading) {
-                val cached = username?.let {
-                    masterDataDao.get(it)
-                }
-
-                val cachedData = cached?.let {
-                    runCatching {
-                        gson.fromJson(
-                            it.json,
-                            InvoiceMasterCacheDto::class.java,
-                        ).toDomain(
-                            offlineMessage = "Mode offline: menampilkan data tersimpan.",
-                        )
-                    }.getOrNull()
-                }
-
-                if (cachedData != null) {
-                    return@coroutineScope Result.Success(cachedData)
-                }
-
-                return@coroutineScope error ?: Result.Loading
+            if (results.any { it is Result.Loading }) {
+                return@coroutineScope Result.Loading
             }
 
             val outletData = (outlets as Result.Success).data
@@ -312,44 +404,32 @@ class InvoiceOutletRepoImpl @Inject constructor(
             val planData = (plans as Result.Success).data
             val areaData = (areas as Result.Success).data
 
-            val masterData = InvoiceMasterData(
-                outlets = outletData.map {
-                    InvoiceOption(
-                        id = it.id,
-                        name = it.name?.takeIf(String::isNotBlank)
-                            ?: "Outlet ${it.id}",
-                        code = it.code,
-                    )
-                },
-                products = productData.map { it.toDomain() },
-                plans = planData.map {
-                    InvoiceOption(
-                        id = it.id,
-                        name = it.planNo?.takeIf(String::isNotBlank)
-                            ?: "PLAN-${it.id}",
-                        code = it.status,
-                    )
-                },
-                marketAreas = areaData.map {
-                    InvoiceOption(
-                        id = it.id,
-                        name = it.name?.takeIf(String::isNotBlank)
-                            ?: "Area ${it.id}",
-                        code = it.code,
-                    )
-                },
+            Result.Success(
+                InvoiceMasterCacheDto(
+                    outlets = outletData.map { item ->
+                        InvoiceOptionCacheDto(
+                            id = item.id,
+                            name = item.name,
+                            code = item.code,
+                        )
+                    },
+                    products = productData,
+                    plans = planData.map { item ->
+                        InvoiceOptionCacheDto(
+                            id = item.id,
+                            name = item.planNo,
+                            code = item.status,
+                        )
+                    },
+                    marketAreas = areaData.map { item ->
+                        InvoiceOptionCacheDto(
+                            id = item.id,
+                            name = item.name,
+                            code = item.code,
+                        )
+                    },
+                ),
             )
-
-            if (username != null) {
-                masterDataDao.upsert(
-                    InvoiceMasterDataEntity(
-                        owner = username,
-                        json = gson.toJson(masterData),
-                    ),
-                )
-            }
-
-            Result.Success(masterData)
         }
 
     override suspend fun createInvoice(
@@ -376,7 +456,7 @@ class InvoiceOutletRepoImpl @Inject constructor(
 
         val error = result as Result.Error
 
-        // Kesalahan validasi/izin tidak boleh dimasukkan ke antrean.
+        // Kesalahan validasi/izin tidak boleh masuk antrean.
         if (!error.isTransient()) {
             return error
         }
@@ -393,15 +473,18 @@ class InvoiceOutletRepoImpl @Inject constructor(
         )
 
         val all = invoiceDao.getAll(username)
+
         val localId = existing?.localId
             ?: ((all.minOfOrNull { it.localId } ?: 0) - 1)
 
+        // Master data disimpan sebagai InvoiceMasterCacheDto.
+        // Ubah ke domain sebelum digunakan untuk membuat Invoice lokal.
         val masterData = masterDataDao.get(username)?.let { cached ->
             runCatching {
                 gson.fromJson(
                     cached.json,
-                    InvoiceMasterData::class.java,
-                )
+                    InvoiceMasterCacheDto::class.java,
+                ).toDomain()
             }.getOrNull()
         }
 
@@ -509,7 +592,9 @@ class InvoiceOutletRepoImpl @Inject constructor(
             cachedEntity?.serverId
         } else {
             id
-        } ?: return Result.Error("ID Invoice server tidak ditemukan.")
+        } ?: return Result.Error(
+            "ID Invoice server tidak ditemukan.",
+        )
 
         val result = safeApiCall {
             api.deleteInvoice(serverId)

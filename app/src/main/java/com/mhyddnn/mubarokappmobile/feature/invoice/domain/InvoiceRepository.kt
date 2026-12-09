@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.feature.invoice.domain
 
 import com.mhyddnn.mubarokappmobile.core.common.Page
@@ -12,9 +13,15 @@ interface InvoiceRepository {
         planId: Int? = null,
     ): Result<Page<Invoice>>
 
+    suspend fun cachedInvoices(): List<Invoice>
+
+    suspend fun cachedInvoice(id: Int): Invoice?
+
     suspend fun getInvoice(id: Int): Result<Invoice>
 
     suspend fun getMasterData(): Result<InvoiceMasterData>
+
+    suspend fun cachedMasterData(): InvoiceMasterData?
 
     suspend fun createInvoice(
         invoice: NewInvoice,

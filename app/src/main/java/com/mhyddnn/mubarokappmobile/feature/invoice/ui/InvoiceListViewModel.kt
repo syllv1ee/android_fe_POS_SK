@@ -1,3 +1,4 @@
+
 package com.mhyddnn.mubarokappmobile.feature.invoice.ui
 
 import androidx.lifecycle.ViewModel
@@ -63,6 +64,22 @@ class InvoiceListViewModel @Inject constructor(
     }
 
     private suspend fun fetch() {
+        // 1. Ambil data lokal terlebih dahulu.
+        if (_uiState.value.invoices.isEmpty()) {
+            val cached = repository.cachedInvoices()
+
+            if (cached.isNotEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        invoices = cached,
+                        errorMessage = null,
+                    )
+                }
+            }
+        }
+
+        // 2. Ambil data terbaru dari server.
         when (
             val result = repository.getInvoices(
                 page = 1,
@@ -85,12 +102,23 @@ class InvoiceListViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = result.message,
+                        errorMessage = if (it.invoices.isNotEmpty()) {
+                            null
+                        } else {
+                            result.message
+                        },
                     )
                 }
             }
 
-            Result.Loading -> Unit
+            Result.Loading -> {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                    )
+                }
+            }
         }
     }
 }
