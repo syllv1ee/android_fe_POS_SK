@@ -60,8 +60,42 @@ Keterangan: Halaman ini menampilkan informasi kunjungan yang telah dibuat. Pengg
 
 Keterangan: Menampilkan kondisi ketika data kunjungan belum berhasil dikirim ke backend. Data tetap tersimpan di perangkat dan masuk ke antrean sinkronisasi (Sync Queue) untuk diproses kembali ketika koneksi tersedia.
 
-## 11. Proses Sinkronisasi Ketika Koneksi Kembali
+## 11. Dashboard Invoice dalam Kondisi Online
 
-Keterangan: Ketika perangkat kembali terhubung ke jaringan dan backend dapat diakses, WorkManager akan menjalankan pekerjaan sinkronisasi sesuai persyaratan jaringan. Data yang masih berada dalam antrean akan dikirimkan ke backend.
+<img src="screenshots/Screenshot_InvoiceDash.png" alt="Dashboard Invoice Online" width="300">
 
-Jika pengiriman berhasil, data lokal akan diperbarui menjadi tersinkronisasi. Namun, jika pengiriman gagal, data tetap berada dalam antrean dan akan dicoba kembali sesuai mekanisme pengulangan (retry) yang diterapkan aplikasi.
+Keterangan: Halaman Dashboard Invoice dalam kondisi online. Halaman ini menjadi bagian dari fitur Invoice yang dapat diakses pengguna melalui aplikasi Sales Kanvas ketika terhubung dengan backend.
+
+## 12. Dashboard Invoice dalam Kondisi Offline
+
+<img src="screenshots/Screenshot_invoiceDashOff.png" alt="Dashboard Invoice Offline" width="300">
+
+Keterangan: Tampilan Dashboard Invoice ketika aplikasi berada dalam kondisi offline. Screenshot ini mendokumentasikan tampilan aplikasi ketika koneksi ke backend tidak tersedia.
+
+## 13. Halaman Daftar Invoice dalam Kondisi Online
+
+<img src="screenshots/Screenshot_InvoiceList.png" alt="Daftar Invoice Online" width="300">
+
+Keterangan: Halaman ini menampilkan daftar Invoice dalam kondisi online. Pengguna dapat melihat data Invoice yang tersedia melalui aplikasi dan mengakses salah satu Invoice untuk melihat detailnya.
+
+## 14. Halaman Daftar Invoice dalam Kondisi Offline
+
+<img src="screenshots/Screenshot_InvoiceListOff.png" alt="Daftar Invoice Offline" width="300">
+
+Keterangan: Halaman Daftar Invoice dalam kondisi offline. Data Invoice yang telah tersimpan pada cache lokal tetap dapat ditampilkan meskipun aplikasi tidak dapat mengambil data terbaru dari backend.
+
+Pada kondisi tertentu, proses sinkronisasi Invoice dapat mengalami kegagalan karena produk yang tercantum dalam Invoice tidak sesuai dengan ketersediaan stok di gudang. Ketidaksesuaian stok tersebut menyebabkan data Invoice tidak dapat diproses lebih lanjut oleh backend. Data yang gagal disinkronkan perlu diperiksa dan disesuaikan agar proses sinkronisasi dapat dilakukan kembali.
+
+## 15. Halaman Detail Invoice dalam Kondisi Online
+
+<img src="screenshots/Screenshot_InvoiceDetail1.png" alt="Detail Invoice Online Bagian 1" width="300">
+
+<img src="screenshots/Screenshot_InvoiceDetail2.png" alt="Detail Invoice Online Bagian 2" width="300">
+
+Keterangan: Halaman Detail Invoice menampilkan informasi lebih lengkap dari Invoice yang dipilih pengguna. Kedua screenshot mendokumentasikan tampilan detail Invoice pada kondisi online.
+
+## 16. Halaman Detail Invoice dalam Kondisi Offline
+
+<img src="screenshots/Screenshot_InvoiceDetailOff.png" alt="Detail Invoice Offline" width="300">
+
+Keterangan: Halaman Detail Invoice dalam kondisi offline. Informasi detail Invoice yang tersedia pada cache lokal dapat ditampilkan kembali tanpa harus mengambil data langsung dari backend.
