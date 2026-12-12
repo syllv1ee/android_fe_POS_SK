@@ -126,6 +126,28 @@ private fun InvoiceDetailContent(
         }.getOrDefault(it)
     } ?: "-"
 
+    // CASH dianggap langsung lunas.
+    // TOP dihitung berdasarkan seluruh pembayaran yang tercatat.
+    val totalPaid = when (invoice.paymentType) {
+        "CASH" -> invoice.total
+        else -> invoice.payments.sumOf { it.amount }
+    }.coerceIn(0.0, invoice.total.coerceAtLeast(0.0))
+
+    val remaining = (invoice.total - totalPaid).coerceAtLeast(0.0)
+    val isPaidOff = remaining <= 0.0
+
+    val paymentStatusLabel = if (isPaidOff) {
+        "Lunas"
+    } else {
+        "Belum Lunas"
+    }
+
+    val paymentStatusTone = if (isPaidOff) {
+        StatusTone.Success
+    } else {
+        StatusTone.Info
+    }
+
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -257,10 +279,31 @@ private fun InvoiceDetailContent(
         }
 
         SectionCard(title = "Total Transaksi") {
-            LabeledRow(
-                label = "Total invoice",
-                value = Formatters.rupiah(invoice.total.toLong()),
-            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LabeledRow(
+                    label = "Total invoice",
+                    value = Formatters.rupiah(invoice.total.toLong()),
+                )
+
+                LabeledRow(
+                    label = "Total pembayaran",
+                    value = Formatters.rupiah(totalPaid.toLong()),
+                )
+
+                if (invoice.paymentType == "TOP") {
+                    LabeledRow(
+                        label = "Sisa piutang",
+                        value = Formatters.rupiah(remaining.toLong()),
+                    )
+                }
+
+                StatusChip(
+                    text = paymentStatusLabel,
+                    tone = paymentStatusTone,
+                )
+            }
         }
 
         if (invoice.payments.isNotEmpty()) {
