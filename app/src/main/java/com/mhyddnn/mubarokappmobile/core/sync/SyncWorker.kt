@@ -14,6 +14,8 @@ import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.mhyddnn.mubarokappmobile.core.datastore.SessionManager
 import com.mhyddnn.mubarokappmobile.core.network.fieldErrorsOf
+import com.mhyddnn.mubarokappmobile.feature.invoice.data.InvoiceDao
+import com.mhyddnn.mubarokappmobile.feature.invoice.data.InvoiceDto
 import com.mhyddnn.mubarokappmobile.feature.visit.data.VisitDao
 import com.mhyddnn.mubarokappmobile.feature.visit.data.VisitDto
 import dagger.hilt.EntryPoint
@@ -63,7 +65,7 @@ class SyncScheduler @Inject constructor(
 /**
  * Mengirim antrean sinkronisasi milik pengguna yang sedang login.
  *
- * - 2xx: antrean dihapus setelah rekonsiliasi cache Visit berhasil.
+ * - 2xx: antrean dihapus setelah rekonsiliasi cache berhasil.
  * - Gangguan jaringan: worker mencoba kembali.
  * - 401: berhenti jika sesi perlu login ulang.
  * - 4xx lain: antrean ditandai FAILED.
@@ -83,6 +85,7 @@ class SyncWorker(
         fun syncQueueApi(): SyncQueueApi
         fun sessionManager(): SessionManager
         fun visitDao(): VisitDao
+        fun invoiceDao(): InvoiceDao
     }
 
     override suspend fun doWork(): Result {
@@ -94,6 +97,7 @@ class SyncWorker(
         val sessionManager = deps.sessionManager()
         val dao = deps.syncQueueDao()
         val visitDao = deps.visitDao()
+        val invoiceDao = deps.invoiceDao()
 
         val owner = sessionManager.session.first()?.username
             ?: return Result.success()
@@ -140,27 +144,36 @@ class SyncWorker(
 
             when (outcomeOf(response.code())) {
                 SendOutcome.DONE -> {
-                    /*
-                     * Visit memerlukan pembaruan cache setelah server menerima data.
-                     * Antrean baru dihapus setelah proses tersebut berhasil.
-                     *
-                     * Fitur selain Visit tetap menggunakan alur lama.
-                     */
-                    if (
-                        item.kind == KIND_VISIT_CREATE ||
-                        item.kind == KIND_VISIT_STATUS
-                    ) {
-                        val rawBody = response.body()?.string()
+                    when (item.kind) {
+                        KIND_VISIT_CREATE,
+                        KIND_VISIT_STATUS -> {
+                            val rawBody = response.body()?.string()
 
-                        val reconciled = reconcileVisitSuccess(
-                            visitDao = visitDao,
-                            owner = owner,
-                            item = item,
-                            rawBody = rawBody,
-                        )
+                            val reconciled = reconcileVisitSuccess(
+                                visitDao = visitDao,
+                                owner = owner,
+                                item = item,
+                                rawBody = rawBody,
+                            )
 
-                        if (!reconciled) {
-                            return Result.retry()
+                            if (!reconciled) {
+                                return Result.retry()
+                            }
+                        }
+
+                        KIND_INVOICE_CREATE -> {
+                            val rawBody = response.body()?.string()
+
+                            val reconciled = reconcileInvoiceSuccess(
+                                invoiceDao = invoiceDao,
+                                owner = owner,
+                                item = item,
+                                rawBody = rawBody,
+                            )
+
+                            if (!reconciled) {
+                                return Result.retry()
+                            }
                         }
                     }
 
@@ -176,13 +189,19 @@ class SyncWorker(
                 SendOutcome.RETRY -> return Result.retry()
 
                 SendOutcome.REJECTED -> {
-                    dao.markFailed(
-                        item.id,
-                        errorMessage(
-                            response.errorBody()?.string(),
-                            response.code(),
-                        ),
+                    val message = errorMessage(
+                        response.errorBody()?.string(),
+                        response.code(),
                     )
+
+                    dao.markFailed(item.id, message)
+
+                    if (item.kind == KIND_INVOICE_CREATE) {
+                        invoiceDao.markAsFailed(
+                            owner = owner,
+                            key = item.id,
+                        )
+                    }
                 }
             }
         }
@@ -192,8 +211,7 @@ class SyncWorker(
      * Memperbarui cache Visit berdasarkan respons sukses dari server.
      *
      * Kunjungan yang dibuat offline tetap menggunakan localId negatif.
-     * ID dari server disimpan pada serverId agar halaman detail tetap
-     * bisa menggunakan ID lokal yang sudah dipakai aplikasi.
+     * ID dari server disimpan pada serverId.
      */
     private suspend fun reconcileVisitSuccess(
         visitDao: VisitDao,
@@ -240,6 +258,37 @@ class SyncWorker(
     }
 
     /**
+     * Memperbarui cache Invoice setelah server menerima invoice offline.
+     *
+     * localId negatif dipertahankan agar referensi lokal aplikasi tidak
+     * berubah. ID server disimpan pada serverId.
+     */
+    private suspend fun reconcileInvoiceSuccess(
+        invoiceDao: InvoiceDao,
+        owner: String,
+        item: SyncQueueEntity,
+        rawBody: String?,
+    ): Boolean {
+        val dto = parseInvoiceResponse(rawBody)
+            ?: return false
+
+        val cached = invoiceDao.getByIdempotencyKey(
+            owner = owner,
+            key = item.id,
+        ) ?: return true
+
+        invoiceDao.markAsSynced(
+            owner = owner,
+            localId = cached.localId,
+            serverId = dto.id,
+            json = gson.toJson(dto),
+            syncStatus = "SYNCED",
+        )
+
+        return true
+    }
+
+    /**
      * Membaca VisitDto dari envelope API:
      * {
      *   "success": true,
@@ -264,6 +313,27 @@ class SyncWorker(
         }.getOrNull()
     }
 
+    /**
+     * Membaca InvoiceDto dari envelope API.
+     */
+    private fun parseInvoiceResponse(rawBody: String?): InvoiceDto? {
+        if (rawBody.isNullOrBlank()) return null
+
+        return runCatching {
+            val root = JsonParser.parseString(rawBody).asJsonObject
+            val data = root.get("data")
+
+            if (data == null || data.isJsonNull || !data.isJsonObject) {
+                return null
+            }
+
+            gson.fromJson(
+                data,
+                InvoiceDto::class.java,
+            )
+        }.getOrNull()
+    }
+
     internal enum class SendOutcome {
         DONE,
         RETRY,
@@ -274,6 +344,7 @@ class SyncWorker(
     internal companion object {
         const val KIND_VISIT_CREATE = "visit-create"
         const val KIND_VISIT_STATUS = "visit-status"
+        const val KIND_INVOICE_CREATE = "invoice-create"
 
         fun outcomeOf(code: Int): SendOutcome = when (code) {
             in 200..299 -> SendOutcome.DONE

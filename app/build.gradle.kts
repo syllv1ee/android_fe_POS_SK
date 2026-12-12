@@ -30,38 +30,49 @@ android {
 
     buildTypes {
         debug {
-            // Server dev (NestJS) di LAN. Device fisik menembak IP host langsung.
-            // (Emulator: ganti ke http://10.0.2.2:53110/api/) — port = PORT di .env sales-kanvas-be.
-            buildConfigField("String", "BASE_URL", "\"http://192.168.1.4:53110/api/\"")
-            // Login asli (BE lokal aktif): Bearer token diperlukan untuk endpoint terlindungi.
-            // Set true hanya untuk dev UI cepat tanpa BE (sesi dev tanpa token → API 401).
+            // Backend NestJS lokal melalui jaringan LAN laptop.
+            // IP laptop: 192.168.0.102
+            // Port backend: 53103
+            buildConfigField(
+                "String",
+                "BASE_URL",
+                "\"http://192.168.0.102:53103/api/\""
+            )
+
+            // Login asli menggunakan autentikasi backend.
             buildConfigField("boolean", "SKIP_LOGIN", "false")
         }
+
         release {
-            // R8: buang kode/ikon tak terpakai (material-icons-extended besar). Aturan Gson di
-            // proguard-rules.pro — DTO baru taruh di paket `feature.<fitur>.data`.
+            // Konfigurasi optimasi release.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+
             // Ganti dengan domain produksi (HTTPS).
-            buildConfigField("String", "BASE_URL", "\"https://api.example.com/api/\"")
-            // Produksi WAJIB lewat login.
+            buildConfigField(
+                "String",
+                "BASE_URL",
+                "\"https://api.example.com/api/\""
+            )
+
             buildConfigField("boolean", "SKIP_LOGIN", "false")
         }
     }
+
     compileOptions {
-        // Naik ke 17: disyaratkan Compose Unstyled (lihat CLAUDE.md §3).
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // java.time (dipakai Formatters & AppDatePickerField) butuh API 26+ tanpa ini — minSdk 24.
         isCoreLibraryDesugaringEnabled = true
     }
+
     kotlinOptions {
         jvmTarget = "17"
     }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -69,7 +80,7 @@ android {
 }
 
 dependencies {
-
+    // Android Core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -79,10 +90,11 @@ dependencies {
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
-    // material-icons-extended: paket ikon saja (group androidx.compose.material, bukan
-    // material3) — tetap dipakai, tidak bergantung ke Material3.
+
+    // Material Icons
     implementation(libs.androidx.material.icons.extended)
-    // Compose Unstyled: pengganti Material3 (lihat CLAUDE.md §3).
+
+    // Compose Unstyled
     implementation(libs.compose.unstyled)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
@@ -106,18 +118,23 @@ dependencies {
     // DataStore
     implementation(libs.androidx.datastore.preferences)
 
-    // Offline: cache (Room) + antrean sinkron (WorkManager)
+    // Room Database and Offline Sync
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
 
+    // Unit Testing
     testImplementation(libs.junit)
+
+    // Instrumentation Testing
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
+
+    // Debug Tools
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }

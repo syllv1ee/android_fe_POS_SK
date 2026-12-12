@@ -73,10 +73,27 @@ class InvoiceFormViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
 
         _uiState.update {
-            it.copy(isLoading = true, loadError = null)
+            it.copy(
+                isLoading = true,
+                loadError = null,
+            )
         }
 
         viewModelScope.launch {
+            // Tampilkan data Room terlebih dahulu jika tersedia.
+            val cached = repository.cachedMasterData()
+
+            if (cached != null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        masterData = cached,
+                        loadError = null,
+                    )
+                }
+            }
+
+            // Tetap coba mengambil data terbaru dari server.
             when (val result = repository.getMasterData()) {
                 is Result.Success -> {
                     _uiState.update {
@@ -92,12 +109,20 @@ class InvoiceFormViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            loadError = result.message,
+                            loadError = if (cached == null) {
+                                result.message
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
 
-                Result.Loading -> Unit
+                Result.Loading -> {
+                    _uiState.update {
+                        it.copy(isLoading = false)
+                    }
+                }
             }
         }
     }

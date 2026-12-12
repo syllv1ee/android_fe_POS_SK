@@ -8,15 +8,12 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface InvoiceApi {
-
-    // ============================================================
-    // INVOICE
-    // ============================================================
 
     @GET("invoices")
     suspend fun getInvoices(
@@ -31,6 +28,7 @@ interface InvoiceApi {
 
     @POST("invoices")
     suspend fun createInvoice(
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: CreateInvoiceRequest,
     ): Response<ApiResponse<InvoiceDto>>
 
@@ -38,11 +36,6 @@ interface InvoiceApi {
     suspend fun deleteInvoice(
         @Path("id") id: Int,
     ): Response<ApiResponse<InvoiceDto>>
-
-
-    // ============================================================
-    // MASTER DATA
-    // ============================================================
 
     @GET("outlets")
     suspend fun getOutlets(): Response<ApiResponse<List<MasterOptionDto>>>

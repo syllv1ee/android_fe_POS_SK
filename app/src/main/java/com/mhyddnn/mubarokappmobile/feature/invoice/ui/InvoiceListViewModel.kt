@@ -37,7 +37,10 @@ class InvoiceListViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
 
         _uiState.update {
-            it.copy(isLoading = true, errorMessage = null)
+            it.copy(
+                isLoading = true,
+                errorMessage = null,
+            )
         }
 
         viewModelScope.launch {
@@ -49,7 +52,10 @@ class InvoiceListViewModel @Inject constructor(
         if (_uiState.value.isRefreshing) return
 
         _uiState.update {
-            it.copy(isRefreshing = true, errorMessage = null)
+            it.copy(
+                isRefreshing = true,
+                errorMessage = null,
+            )
         }
 
         viewModelScope.launch {
@@ -58,13 +64,34 @@ class InvoiceListViewModel @Inject constructor(
     }
 
     private suspend fun fetch() {
-        when (val result = repository.getInvoices()) {
+        // 1. Ambil data lokal terlebih dahulu.
+        if (_uiState.value.invoices.isEmpty()) {
+            val cached = repository.cachedInvoices()
+
+            if (cached.isNotEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        invoices = cached,
+                        errorMessage = null,
+                    )
+                }
+            }
+        }
+
+        // 2. Ambil data terbaru dari server.
+        when (
+            val result = repository.getInvoices(
+                page = 1,
+                limit = 20,
+            )
+        ) {
             is Result.Success -> {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        invoices = result.data,
+                        invoices = result.data.items,
                         errorMessage = null,
                     )
                 }
@@ -75,12 +102,23 @@ class InvoiceListViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = result.message,
+                        errorMessage = if (it.invoices.isNotEmpty()) {
+                            null
+                        } else {
+                            result.message
+                        },
                     )
                 }
             }
 
-            Result.Loading -> Unit
+            Result.Loading -> {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                    )
+                }
+            }
         }
     }
 }

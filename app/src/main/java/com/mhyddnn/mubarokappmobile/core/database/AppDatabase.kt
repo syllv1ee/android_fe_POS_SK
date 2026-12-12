@@ -1,4 +1,5 @@
-﻿package com.mhyddnn.mubarokappmobile.core.database
+﻿
+package com.mhyddnn.mubarokappmobile.core.database
 
 import android.content.Context
 import androidx.room.Database
@@ -31,12 +32,10 @@ import javax.inject.Singleton
 /**
  * Database lokal mubarok.db.
  *
- * Versi 2 menambahkan visit_cache.
- * Versi 3 menambahkan visit_market_area_cache.
- * Versi 4 menambahkan invoice_cache dan invoice_master_data_cache.
- *
- * Migrasi mempertahankan data Plan, Visit, Invoice,
- * dan antrean sinkronisasi.
+ * Versi 2: visit_cache.
+ * Versi 3: visit_market_area_cache.
+ * Versi 4: invoice_cache dan invoice_master_data_cache.
+ * Versi 5: struktur invoice_cache untuk offline dan sinkronisasi.
  */
 @Database(
     entities = [
@@ -48,7 +47,7 @@ import javax.inject.Singleton
         InvoiceEntity::class,
         InvoiceMasterDataEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -68,7 +67,6 @@ abstract class AppDatabase : RoomDatabase() {
 
 /**
  * Migrasi database versi 1 ke versi 2.
- * Menambahkan tabel visit_cache.
  */
 internal val MIGRATION_1_2 = object : Migration(1, 2) {
 
@@ -92,7 +90,6 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
 
 /**
  * Migrasi database versi 2 ke versi 3.
- * Menambahkan cache wilayah pasar Visit.
  */
 internal val MIGRATION_2_3 = object : Migration(2, 3) {
 
@@ -114,7 +111,6 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
 
 /**
  * Migrasi database versi 3 ke versi 4.
- * Menambahkan cache daftar/detail Invoice dan master data Invoice.
  */
 internal val MIGRATION_3_4 = object : Migration(3, 4) {
 
@@ -143,6 +139,66 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/**
+ * Migrasi database versi 4 ke versi 5.
+ *
+ * Data Invoice lama dipertahankan:
+ * - id lama menjadi localId.
+ * - id lama juga menjadi serverId.
+ * - seluruh data lama diberi status SYNCED.
+ */
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE `invoice_cache_new` (
+                `owner` TEXT NOT NULL,
+                `localId` INTEGER NOT NULL,
+                `serverId` INTEGER,
+                `idempotencyKey` TEXT,
+                `position` INTEGER NOT NULL,
+                `json` TEXT NOT NULL,
+                `syncStatus` TEXT NOT NULL,
+                PRIMARY KEY(`owner`, `localId`)
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            INSERT INTO `invoice_cache_new` (
+                `owner`,
+                `localId`,
+                `serverId`,
+                `idempotencyKey`,
+                `position`,
+                `json`,
+                `syncStatus`
+            )
+            SELECT
+                `owner`,
+                `id`,
+                `id`,
+                NULL,
+                `position`,
+                `json`,
+                'SYNCED'
+            FROM `invoice_cache`
+            """.trimIndent()
+        )
+
+        db.execSQL("DROP TABLE `invoice_cache`")
+
+        db.execSQL(
+            """
+            ALTER TABLE `invoice_cache_new`
+            RENAME TO `invoice_cache`
+            """.trimIndent()
+        )
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -161,6 +217,7 @@ object DatabaseModule {
                 MIGRATION_1_2,
                 MIGRATION_2_3,
                 MIGRATION_3_4,
+                MIGRATION_4_5,
             )
             .build()
 

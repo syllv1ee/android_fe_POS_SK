@@ -45,16 +45,22 @@ fun InvoiceFormScreen(
         state.createdInvoiceId?.let(onCreated)
     }
 
+    val hasMasterData = state.masterData.let {
+        it.outlets.isNotEmpty() ||
+                it.products.isNotEmpty() ||
+                it.plans.isNotEmpty()
+    }
+
     AppScaffold(
         title = "Tambah Invoice",
         onBack = onBack,
     ) {
         when {
-            state.isLoading -> {
+            state.isLoading && !hasMasterData -> {
                 LoadingView()
             }
 
-            state.loadError != null -> {
+            state.loadError != null && !hasMasterData -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -81,6 +87,32 @@ fun InvoiceFormScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    if (state.isLoading && hasMasterData) {
+                        NoticeBanner(
+                            text = "Memperbarui data invoice...",
+                            tone = StatusTone.Info,
+                        )
+                    }
+
+                    state.masterData.offlineMessage?.let { message ->
+                        NoticeBanner(
+                            text = message,
+                            tone = StatusTone.Info,
+                        )
+                    }
+
+                    state.loadError?.let { message ->
+                        NoticeBanner(
+                            text = message,
+                            tone = StatusTone.Warning,
+                        )
+
+                        AppSecondaryButton(
+                            text = "Coba Lagi",
+                            onClick = viewModel::loadMaster,
+                        )
+                    }
+
                     state.errorMessage?.let { message ->
                         NoticeBanner(
                             text = message,

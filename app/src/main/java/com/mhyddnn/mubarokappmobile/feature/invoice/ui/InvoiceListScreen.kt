@@ -181,9 +181,23 @@ private fun InvoiceListItem(
         ?.takeIf { it.isNotBlank() }
         ?: "Invoice #${invoice.id}"
 
-    val statusTone = when (invoice.paymentType) {
+    val paymentTone = when (invoice.paymentType) {
         "CASH" -> StatusTone.Success
         "TOP" -> StatusTone.Info
+        else -> StatusTone.Neutral
+    }
+
+    val syncStatus = invoice.syncStatus.uppercase()
+
+    val syncLabel = when (syncStatus) {
+        "PENDING" -> "Menunggu sinkronisasi"
+        "FAILED" -> "Gagal sinkronisasi"
+        else -> null
+    }
+
+    val syncTone = when (syncStatus) {
+        "PENDING" -> StatusTone.Info
+        "FAILED" -> StatusTone.Danger
         else -> StatusTone.Neutral
     }
 
@@ -201,8 +215,15 @@ private fun InvoiceListItem(
         chips = {
             StatusChip(
                 text = paymentLabel,
-                tone = statusTone,
+                tone = paymentTone,
             )
+
+            if (syncLabel != null) {
+                StatusChip(
+                    text = syncLabel,
+                    tone = syncTone,
+                )
+            }
         },
         onClick = onClick,
     )
