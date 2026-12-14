@@ -99,3 +99,11 @@ Keterangan: Halaman Detail Invoice menampilkan informasi lebih lengkap dari Invo
 <img src="screenshots/Screenshot_InvoiceDetailOff.png" alt="Detail Invoice Offline" width="300">
 
 Keterangan: Halaman Detail Invoice dalam kondisi offline. Informasi detail Invoice yang tersedia pada cache lokal dapat ditampilkan kembali tanpa harus mengambil data langsung dari backend.
+
+## 17. Detail Invoice dengan Informasi Sisa Piutang
+
+<img src="screenshots/Screenshot_sisaPiutang.png" alt="Detail Invoice dengan Informasi Sisa Piutang" width="300">
+
+Keterangan: Halaman Detail Invoice menampilkan informasi total transaksi dan riwayat pembayaran. Pada Invoice dengan jenis pembayaran TOP (Tempo),
+aplikasi menampilkan total invoice, total pembayaran, sisa piutang, serta status pembayaran. Pada contoh ini, total invoice sebesar Rp75.000, total pembayaran sebesar Rp25.000,
+dan sisa piutang sebesar Rp50.000 dengan status Belum Lunas. Riwayat pembayaran juga menampilkan nominal dan tanggal pembayaran yang telah dilakukan.
