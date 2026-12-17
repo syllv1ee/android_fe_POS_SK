@@ -1,4 +1,4 @@
-# PROGRESS SALES KANVAS ANDROID
+﻿# PROGRESS SALES KANVAS ANDROID
 
 ## 1. Halaman Login
 
@@ -104,6 +104,16 @@ Keterangan: Halaman Detail Invoice dalam kondisi offline. Informasi detail Invoi
 
 <img src="screenshots/Screenshot_sisaPiutang.png" alt="Detail Invoice dengan Informasi Sisa Piutang" width="300">
 
-Keterangan: Halaman Detail Invoice menampilkan informasi total transaksi dan riwayat pembayaran. Pada Invoice dengan jenis pembayaran TOP (Tempo),
-aplikasi menampilkan total invoice, total pembayaran, sisa piutang, serta status pembayaran. Pada contoh ini, total invoice sebesar Rp75.000, total pembayaran sebesar Rp25.000,
-dan sisa piutang sebesar Rp50.000 dengan status Belum Lunas. Riwayat pembayaran juga menampilkan nominal dan tanggal pembayaran yang telah dilakukan.
+Keterangan: Halaman Detail Invoice menampilkan informasi total transaksi dan riwayat pembayaran. Pada Invoice dengan jenis pembayaran TOP (Tempo), aplikasi menampilkan total invoice, total pembayaran, sisa piutang, serta status pembayaran. Pada contoh ini, total invoice sebesar Rp75.000, total pembayaran sebesar Rp25.000, dan sisa piutang sebesar Rp50.000 dengan status Belum Lunas. Riwayat pembayaran juga menampilkan nominal dan tanggal pembayaran yang telah dilakukan.
+
+## 18. Halaman Pembayaran Piutang
+
+<img src="screenshots/Screenshot_PembayaranPiutang.png" alt="Halaman Pembayaran Piutang" width="300">
+
+Keterangan: Halaman ini menampilkan proses pembayaran piutang pada Invoice dengan jenis pembayaran TOP (Tempo). Pengguna dapat melihat informasi pembayaran dan melakukan pencatatan pembayaran untuk mengurangi sisa piutang.
+
+## 19. Halaman Detail Invoice dalam Kondisi Lunas
+
+<img src="screenshots/Screenshot_DetailInvcLunas.png" alt="Detail Invoice Lunas" width="300">
+
+Keterangan: Halaman ini menampilkan detail Invoice yang telah dilunasi. Screenshot ini mendokumentasikan tampilan informasi pembayaran ketika seluruh kewajiban pembayaran Invoice sudah terpenuhi.
